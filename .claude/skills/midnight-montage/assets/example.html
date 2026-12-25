@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Jellyfish: a midnight montage</title>
+<style>html, body { margin: 0; height: 100%; background: #0b0320; overflow: hidden; } canvas { width: 100%; height: 100%; display: block; }</style>
+<canvas></canvas>
+<script type="module">
+import { createMontage, lens, hash } from './montage.js';
+import { createPage } from './page.js';
+
+// Costume: two glowing colors in lines on deep violet. Pulse: a slow heart, 84 a minute. Signature: the rings that climb its bell.
+const PAPER = '#0b0320', PINK = '#ff5fa2', CYAN = '#5ff2e6', BPM = 84, TAU = 2 * Math.PI, BEAT = 60 / BPM, DURATION = 32 * BEAT;
+/** The one list: beats in a bar, how hard, and which kind. Motion, light, cuts and sound are all from this. */
+const EVENTS = [[0, 1, 'low'], [1.5, 0.5, 'high'], [2, 0.8, 'low'], [3, 0.7, 'high'], [3.5, 0.4, 'high']];
+const hits = Array.from({ length: 8 }, (_, bar) => EVENTS.map(([b, force, kind]) => ({ time: (bar * 4 + b) * BEAT, force, kind }))).flat();
+const feel = (kind, t, tau) => hits.reduce((v, h) => (h.kind === kind && h.time <= t + 1e-6 ? Math.max(v, h.force * Math.exp((h.time - t) / tau)) : v), 0);
+/** How far it is squeezed: it gathers before a hit, and is smallest on it. */
+const squeeze = (t) => hits.reduce((v, h) => { const d = t - h.time; return h.kind !== 'low' ? v : Math.max(v, h.force * (d < 0 ? Math.exp(d / 0.09) : Math.exp(-d / 0.32))); }, 0);
+
+const montage = createMontage({
+  center: [0, 0, 0], radius: 1.15,
+  parts: { bell: { at: [0, 0.55, 0], radius: 0.62, from: [0.3, 0.5, 1] }, heart: { at: [0, 0.3, 0], radius: 0.34, from: [0.2, -0.7, 1], fov: 60 }, arms: { at: [0, -0.6, 0], radius: 0.6, from: [1, 0.1, 0.5] } },
+  reel: [['corner', 1], ['close', 1], ['hero', 1], ['prints', 1], ['giant', 1], ['tunnel', 1], ['cutup', 1], ['wheel', 1]], seed: 3,
+});
+const canvas = document.querySelector('canvas'), page = createPage(canvas, { paper: PAPER });
+let now = 0;
+
+function jellyfish(g, view, W, H) {
+  const low = feel('low', now, 0.09), to = lens(view, W, H, 0.05 * low), s = squeeze(now), px = Math.min(W, H) / 700, lines = [];
+  const line = (points, color, width) => { const at = points.map(to); if (at.every(Boolean)) lines.push({ at, color, width: Math.min(9, Math.max(0.7, width * at[at.length >> 1][2] / 210 / px)) * px, far: at.reduce((n, p) => n + p[3], 0) / at.length }); };
+  const bell = (u, a) => { const r = Math.sin(u * 1.75) * (0.78 - 0.24 * s * u) * (1 + 0.05 * u * Math.sin(a * 8)); return [Math.cos(a) * r, 0.1 + Math.cos(u * 1.75) * (0.72 + 0.14 * s) + 0.08 * s, Math.sin(a) * r]; };
+  for (let i = 0; i < 16; i++) line(Array.from({ length: 12 }, (_, j) => bell(j / 11, (i / 16) * TAU)), CYAN, 1.4);
+  // The signature: rings going up it, one a beat.
+  for (let i = 0; i < 4; i++) { const u = 1 - ((i + (now / BEAT) % 1) / 4); line(Array.from({ length: 49 }, (_, j) => bell(u, (j / 48) * TAU)), PINK, 1.2 + 3 * u * (0.4 + low)); }
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; line(Array.from({ length: 22 }, (_, j) => { const v = j / 21, w = 0.16 * v * Math.sin(now * 2.2 - v * 5 + i), r = 0.5 - 0.17 * s * (1 - v) - 0.24 * v; return [Math.cos(a) * r + w, 0.02 - v * (1.35 + 0.1 * hash(i)) + 0.12 * squeeze(now - v * 0.25), Math.sin(a) * r + w]; }), i % 3 ? CYAN : PINK, i % 3 ? 1.1 : 2.4); }
+  line(Array.from({ length: 33 }, (_, j) => { const a = (j / 32) * TAU, r = (0.13 + 0.05 * Math.cos(a * 3 + now)) * (1 + 0.8 * low); return [Math.cos(a) * r, 0.34 + Math.sin(a) * r, 0]; }), '#fff', 3);
+  // A ring thrown off it by each low hit.
+  for (const h of hits) { const age = now - h.time; if (h.kind === 'low' && age >= 0 && age < 0.5) { const r = 0.62 + age * 2.2; line(Array.from({ length: 49 }, (_, j) => [Math.cos((j / 48) * TAU) * r, 0.1 - age * 0.5, Math.sin((j / 48) * TAU) * r]), PINK, 5 * h.force * (1 - age / 0.5) ** 2); } }
+  g.globalCompositeOperation = 'lighter'; g.lineCap = g.lineJoin = 'round';
+  for (const { at, color, width } of lines.sort((a, b) => b.far - a.far)) {
+    g.beginPath(); at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = color;
+    g.globalAlpha = 0.16; g.lineWidth = width * 5; g.stroke(); g.globalAlpha = 0.95; g.lineWidth = width; g.stroke();
+  }
+}
+function seek(t) {
+  now = t;
+  const f = Math.floor(t * 30);
+  page.print(montage.plan(t / BEAT, { tall: canvas.width < canvas.height, accents: () => [1.5, 2, 3] }), jellyfish, { jolt: { x: 0.008 * feel('high', t, 0.07) * (f % 2 ? 1 : -1), y: 0.012 * feel('low', t, 0.07) } });
+}
+/** A low thump and a small bell, from the same list. */
+async function sound(rate) {
+  const ctx = new OfflineAudioContext(2, Math.ceil(DURATION * rate), rate);
+  for (const h of hits) {
+    const o = ctx.createOscillator(), v = ctx.createGain(), low = h.kind === 'low', long = low ? 0.45 : 0.9;
+    o.frequency.setValueAtTime(low ? 130 : 1318, h.time); if (low) o.frequency.exponentialRampToValueAtTime(48, h.time + 0.12);
+    v.gain.setValueAtTime(h.force * (low ? 0.7 : 0.12), h.time); v.gain.exponentialRampToValueAtTime(0.0005, h.time + long);
+    o.connect(v).connect(ctx.destination); o.start(h.time); o.stop(h.time + long);
+  }
+  const b = await ctx.startRendering();
+  return [b.getChannelData(0), b.getChannelData(1)];
+}
+const size = () => { const d = Math.min(2, devicePixelRatio); canvas.width = innerWidth * d; canvas.height = innerHeight * d; };
+size(); addEventListener('resize', size);
+window.film = { canvas, duration: DURATION, cuts: montage.cuts(32).map((c) => c.beat * BEAT), reset: page.reset, seek, sound };
+if (!location.search.includes('still')) requestAnimationFrame(function loop(ms) { seek((ms / 1000) % DURATION); requestAnimationFrame(loop); });
+</script>
+</html>
