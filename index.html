@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Drummer Boy</title>
+    <meta name="claude:search" content="Drummer Boy is a drum machine played by a 3D manga drummer with an afro and a track suit, in white ink on a black page. Pick a preset beat or write one on the step grid, set tempo, swing and drum sound, and he plays every hit in time while the camera cuts a montage of low angles, wide pans, mirrors and tunnels. A step sequencer and music visualizer toy." />
+    <meta name="theme-color" content="#000000" />
+  </head>
+  <body>
+    <main id="stage"><canvas id="page" role="img" aria-label="A manga drummer with an afro and a track suit playing the beat"></canvas><p id="note" role="status">Inking the drummer…</p></main>
+    <section id="editor" aria-label="Beat editor" hidden>
+      <div class="tools">
+        <div class="set" role="group" aria-label="How hard" id="pens"></div>
+        <div class="set" role="group" aria-label="Bar being edited" id="barTabs"></div>
+        <label>Bars <select id="bars"><option>1</option><option>2</option><option>4</option></select></label>
+        <label>Steps <select id="div"><option value="4">16ths</option><option value="3">Triplets</option></select></label>
+        <button id="undo">Undo</button><button id="redo">Redo</button><button id="copyBar">Copy bar to all</button><button id="clear">Clear</button>
+        <form id="saveForm"><input id="name" aria-label="Name of your beat" maxlength="40" autocomplete="off" spellcheck="false" /><button id="save">Save</button><button id="remove" type="button" hidden>Delete</button></form>
+      </div>
+      <div id="grid" role="grid" aria-label="Steps"></div>
+      <p id="say" role="status"></p>
+    </section>
+    <footer id="controls">
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M5 2l17 10L5 22z" /></svg></button>
+      <div class="pick"><button id="prev" aria-label="Previous beat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3L6 12l11 9z" /></svg></button><select id="beats" aria-label="Beat"></select><button id="next" aria-label="Next beat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3l11 9L7 21z" /></svg></button></div>
+      <button id="edit" aria-expanded="false" aria-controls="editor">Make a beat</button>
+      <div class="more">
+        <label>Tempo <input id="bpm" type="range" min="50" max="200" /><output id="bpmOut" for="bpm"></output></label>
+        <label>Swing <input id="swing" type="range" min="0" max="100" /></label>
+        <label>Volume <input id="volume" type="range" min="0" max="100" /></label>
+        <label>Drums <select id="kit"></select></label>
+        <label>Camera <select id="angle"></select></label>
+        <label>Ink <select id="look"><option value="clean">Clean</option><option value="lines">Lines</option><option value="fried">Fried</option></select></label>
+      </div>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
