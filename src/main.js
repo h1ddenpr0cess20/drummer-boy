@@ -4,7 +4,6 @@ import { createInk, roundsOf } from './ink.js';
 import { createPage } from './page.js';
 import { PICKUP, Player } from './player.js';
 import { createControls } from './ui.js';
-import './style.css';
 
 const canvas = document.querySelector('#page'), stage = document.querySelector('#stage');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
