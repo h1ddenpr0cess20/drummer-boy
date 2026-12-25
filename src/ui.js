@@ -157,6 +157,7 @@ export function createControls({ player, ...on }) {
   const step = (d) => { const all = [...mine.map((_, i) => `m${i}`), ...PRESETS.map((_, i) => `p${i}`)]; choose(all[(all.indexOf(from) + d + all.length) % all.length]); };
   const icon = () => { $('playIcon').setAttribute('d', player.playing ? STOP : PLAY); $('play').setAttribute('aria-label', player.playing ? 'Stop' : 'Play'); };
   const toggle = () => { if (player.playing) on.stop(); else on.play(); icon(); };
+  $('live').onclick = () => on.live();
   $('play').onclick = toggle;
   $('beats').onchange = (e) => choose(e.target.value);
   $('prev').onclick = () => step(-1);
@@ -171,6 +172,7 @@ export function createControls({ player, ...on }) {
   $('kit').onchange = (e) => { player.setKit(e.target.value); keep(); };
   $('look').onchange = $('angle').onchange = keep;
   window.addEventListener('keydown', (e) => {
+    if (document.body.classList.contains('live')) return;
     if (e.target.matches?.('input:not([type=range]), select') || e.altKey) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) back(redo, undo); else back(undo, redo); return; }
     if (e.metaKey || e.ctrlKey) return;
@@ -182,6 +184,10 @@ export function createControls({ player, ...on }) {
   show();
   return {
     get beat() { return beat; },
+    /** The beats saved in this browser. */
+    get mine() { return mine; },
+    /** Shows whether he is playing, when that was not done from here. */
+    refresh: icon,
     get look() { return $('look').value; },
     get angle() { return $('angle').value; },
     /** Lights the step that is being heard, `at` beats into a round of `round` (-1: none). */

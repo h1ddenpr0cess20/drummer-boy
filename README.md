@@ -12,6 +12,12 @@ He, his kit and the renderer are from [Madness Engine](https://github.com/h1dden
 - **Save** keeps a beat in your browser.
 - **Camera** holds one angle in place of the montage. **Ink** is Clean (no lines), Lines, or Fried (lines, echoes, mirrors and the rest).
 
+## Streaming it
+
+**Stream mode** (or opening the page at `#live`) hides everything but him and plays by itself for as long as it is left on. He goes through the presets and your saved beats, none twice running, a minute or two each, on changing drums and with fills of his own. If the sound or the graphics die, the page starts itself again. **Escape** leaves it.
+
+In OBS: run `npm run build`, add a **Browser** source, and give it the built page as a URL with `#live` on the end, for example `file:///C:/drummer-boy/dist/index.html#live`. Set it to 1920 × 1080 at 60 frames a second and tick **Control audio via OBS**. Beats saved in your own browser are not in OBS's, so it plays the presets.
+
 ## Running it
 
 ```sh
@@ -34,4 +40,5 @@ It needs Node.js 22.12 or newer, and a browser with WebGL 2.
 | `src/drummer.js` | Him, his kit, and the renderer |
 | `src/director.js` | The shots and scenes of the montage |
 | `src/ink.js`, `page.js` | Vibration lines, sweeps and bursts; prints, mirrors and tunnels |
+| `src/live.js` | What he plays when nobody is choosing |
 | `src/ui.js`, `main.js` | The controls, and the frame loop |

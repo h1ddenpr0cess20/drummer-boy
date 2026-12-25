@@ -5,6 +5,8 @@ import { Timeline } from './timeline.js';
 const PAN = { crash: 0.35, hat: 0.4, open: 0.4, foot: 0.4, snare: 0.08, tom1: 0.12, tom2: -0.22, floor: -0.42, ride: -0.5, kick: 0 };
 /** How far ahead the sound is scheduled (seconds), and with the page in the background, where timers come once a second. */
 const AHEAD = 0.13, AHEAD_HIDDEN = 1.6;
+/** And with nobody at the controls to be kept waiting: enough to ride out a stall. */
+const AHEAD_ALONE = 0.8;
 /** How long he has from the button to the first beat. */
 export const PICKUP = 0.45;
 
@@ -13,7 +15,7 @@ export const PICKUP = 0.45;
  * being worked on: the output's latency is taken off. `heard()` gives the hits as they are reached, for what is drawn on them.
  */
 export class Player {
-  constructor() { this.timeline = new Timeline(); this.queue = []; this.kit = 'tape'; this.volume = 0.8; this.ctx = null; this.stoppedAt = 0; }
+  constructor() { this.timeline = new Timeline(); this.queue = []; this.kit = 'tape'; this.volume = 0.8; this.ctx = null; this.alone = false; }
   get playing() { return this.timeline.running; }
 
   /** Makes the sound, the first time (from a click: browsers ask for one). */
@@ -50,6 +52,10 @@ export class Player {
     this.drive.curve = curve;
     this.tone.frequency.value = lp;
     this.wet.gain.value = room;
+    this.make(kit);
+  }
+  /** Works out the drums of `kit`, if they have not been. */
+  make(kit) {
     this.buffers[kit] ??= Object.fromEntries(VOICES.map((v) => { const x = drum(v, kit, this.ctx.sampleRate), b = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); b.copyToChannel(x, 0); return [v, b]; }));
   }
   setVolume(v) { this.volume = v; this.master?.gain.setTargetAtTime(v * v * 1.2, this.ctx.currentTime, 0.02); }
@@ -74,9 +80,11 @@ export class Player {
     const { ctx, timeline } = this;
     if (!ctx || !timeline.running) return;
     const now = ctx.currentTime;
-    for (const { time, hit, bpm } of timeline.take(now + (document.hidden ? AHEAD_HIDDEN : AHEAD))) {
+    for (const { time, hit, bpm, kit } of timeline.take(now + (document.hidden ? AHEAD_HIDDEN : this.alone ? AHEAD_ALONE : AHEAD))) {
       // (What a sleeping page was too late for is let go, not played in a heap.)
       if (time < now - 0.03) continue;
+      // (A part may bring its own drums.)
+      if (kit && kit !== this.kit) this.setKit(kit);
       this.strike(hit.lane, hit.force, Math.max(now, time), hit.step);
       this.queue.push({ time, hit, bpm });
     }
@@ -102,6 +110,15 @@ export class Player {
     let when = atBar ? timeline.nextBar(ctx.currentTime) : soon;
     if (when < soon + 0.1 && atBar) when = timeline.nextBar(when + 0.05);
     timeline.change(part, when, atBar);
+  }
+  /** Plays `part` once the round that is on is over, if that is less than `within` seconds off and nothing is waiting: true if it was put on. */
+  follow(make, within = 2) {
+    const { timeline, ctx } = this, now = ctx.currentTime, span = timeline.spanAt(now);
+    if (timeline.nextAfter(now)) return false;
+    const { round } = span.part, end = timeline.timeIn(span, Math.max(1, Math.ceil(timeline.beatIn(span, Math.max(now, timeline.done)) / round - 1e-6)) * round);
+    if (end - now > within) return false;
+    timeline.change(make(), end, true);
+    return true;
   }
   /** Taps `lane` by hand. */
   tap(lane, force = 0.8) { this.open(); this.strike(lane, force, this.ctx.currentTime + 0.005); }

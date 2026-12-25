@@ -37,7 +37,7 @@ export class Timeline {
     return this.timeIn(s, Math.ceil(b / beats - 1e-6) * beats);
   }
 
-  /** Every hit from where this was last called up to `until`, as { time, hit, bpm }: each is given once. */
+  /** Every hit from where this was last called up to `until`, as { time, hit, bpm, kit }: each is given once. */
   take(until) {
     const out = [], from = this.done;
     if (!(until > from)) return out;
@@ -48,7 +48,7 @@ export class Timeline {
       for (let lap = first; lap <= last; lap++) for (const hit of hits) {
         const time = this.timeIn(s, lap * round + hit.beat);
         // (A hair's breadth of rounding must neither lose a hit nor play it twice.)
-        if (time >= a - 1e-7 && time < b - 1e-7) out.push({ time, hit, bpm: s.part.bpm });
+        if (time >= a - 1e-7 && time < b - 1e-7) out.push({ time, hit, bpm: s.part.bpm, kit: s.part.kit });
       }
     });
     this.done = until;
